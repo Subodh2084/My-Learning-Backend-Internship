@@ -1,0 +1,66 @@
+# Docker Compose Architecture for TaskFlow
+# Defines core services (db, api) and optional profile (supporting: redis)
+services:
+  # --- Core Database Service ---
+  db:
+    image: postgres:16-alpine
+    container_name: taskflow_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-taskflow_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_secret_pw123}
+      POSTGRES_DB: ${POSTGRES_DB:-taskflow_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-taskflow_user} -d ${POSTGRES_DB:-taskflow_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - taskflow_network
+
+  # --- Core API Service ---
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: taskflow_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Internal service DNS name 'db' connects to PostgreSQL container
+      DATABASE_URL: postgresql://${POSTGRES_USER:-taskflow_user}:${POSTGRES_PASSWORD:-dev_secret_pw123}@db:5432/${POSTGRES_DB:-taskflow_db}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-insecure-secret-key-32chars!!}
+      ENV: development
+    ports:
+      # Browser-facing host port 8000 mapped to container port 8000
+      - "8000:8000"
+    networks:
+      - taskflow_network
+
+  # --- Supporting Optional Lab Services ---
+  redis:
+    image: redis:7-alpine
+    container_name: taskflow_redis
+    profiles:
+      - supporting  # Only starts when explicitly requested: docker compose --profile supporting up
+    ports:
+      - "6379:6379"
+    networks:
+      - taskflow_network
+
+# Persistent volume for PostgreSQL data
+volumes:
+  postgres_data:
+    name: taskflow_postgres_data
+
+networks:
+  taskflow_network:
+    driver: bridge
+    
