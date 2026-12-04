@@ -1,0 +1,36 @@
+# Exclude secrets, credentials, environment files
+.env
+.env.*
+*.env
+
+# Exclude version control and development IDE files
+.git
+.gitignore
+.vscode
+.idea
+
+# Exclude virtual environments
+.venv
+venv
+env
+
+# Exclude python cache and bytecode
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Exclude local test database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Exclude test reports and coverage
+.coverage
+htmlcov
+dist
+build
+*.egg-info
